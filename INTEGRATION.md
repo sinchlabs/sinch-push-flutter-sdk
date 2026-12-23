@@ -1,7 +1,7 @@
 # Add Sinch push notifications to a Flutter app
 
 This guide is for a coding agent working in a customer's Flutter app. It describes `sinch_push`
-**0.1.0-dev.1**, a development preview, on Android and iOS.
+**0.1.0-dev.2**, a development preview, on Android and iOS.
 
 Work through it in order. Each step says how to check whether it is already done, what to change and
 how to verify it. Run every command from the root of the app. Do not reformat or "clean up" files
@@ -32,7 +32,7 @@ beyond what a step asks for. When you finish, give the customer the list of
   cannot give a value yet, leave a `<PLACEHOLDER>` and report it.
 - Do not commit `google-services.json`, `GoogleService-Info.plist` or other credential files where
   the project ignores them. Check with `git check-ignore -v <file>`, and do not change the ignore
-  rules to force them in.
+  rules to force them in. If the project does not ignore them, ask the customer.
 - Do not remove or replace existing push code. Add to it as described here.
 - Do not ask for the notification permission at app start unless the customer wants that.
 
@@ -43,7 +43,7 @@ Ask the customer for all of these before you start:
 | Input | Notes |
 | --- | --- |
 | Sinch client ID and project ID | |
-| Sinch push config ID(s) | On iOS the config ID decides between **sandbox** and **production** APNs. Ask for both. Ask which one Android uses. |
+| Sinch push config ID(s) | On iOS the config ID decides between **sandbox** and **production** APNs. Ask for both. Ask which one Android uses: if it has its own, pass it to Android builds with `--dart-define=SINCH_CONFIG_ID=...`. |
 | Region | `eu1` or `us1`. Other regions are not supported. |
 | How users are identified | **Self-signed**: your user ID plus a digest (lowercase hex HMAC-SHA512 of the user ID) that the customer's backend returns. Ask where the app gets it. **Anonymous**: no user ID. |
 | `google-services.json` | For `android/app/`. Its package name must equal the app's `applicationId`. |
@@ -86,13 +86,13 @@ flutter build ios --release --no-codesign
 Check: `grep -n sinch_push pubspec.yaml`. If it is missing:
 
 ```sh
-flutter pub add sinch_push:0.1.0-dev.1
+flutter pub add sinch_push:0.1.0-dev.2
 ```
 
 Verify: `flutter pub get` succeeds and `grep -n -A1 'sinch_push' pubspec.yaml` shows the version.
 
 No native initialization code is needed on Android. iOS needs a few lines in `AppDelegate`. The
-plugin pins the Sinch iOS SDK to exactly 1.3.1.
+plugin pins the Sinch iOS SDK to exactly 1.3.2.
 
 ## Android
 
@@ -190,7 +190,7 @@ Check: `grep -rnE 'FirebaseMessagingService|MESSAGING_EVENT|SinchChat|SinchPushS
 - If the app turned FCM auto-init off, the token is fetched only after `setIdentity` succeeds.
 - Do not set `com.sinch.push.flutter.AUTO_FCM` to `false` unless the customer asks to forward FCM to
   Sinch themselves. That setting stops the plugin's receiver and token fetch. It then needs
-  `implementation("com.sinch.push.sdk:sinch-push-sdk:2.2.1")` in `android/app/build.gradle.kts`, the
+  `implementation("com.sinch.push.sdk:sinch-push-sdk:2.2.2")` in `android/app/build.gradle.kts`, the
   meta-data below inside `<application>`, and calls from the app's service to
   `com.sinch.push.sdk.SinchPushSDK.push.onNewToken(token)` and
   `com.sinch.push.sdk.SinchPushSDK.push.onMessageReceived(message)`. Messages with a notification
@@ -199,6 +199,36 @@ Check: `grep -rnE 'FirebaseMessagingService|MESSAGING_EVENT|SinchChat|SinchPushS
   ```xml
   <meta-data android:name="com.sinch.push.flutter.AUTO_FCM" android:value="false"/>
   ```
+
+### Android 5. Only for Android 7.0 (API 24)
+
+Skip this step when `minSdk` is 25 or later. Android 7.0 does not know the root certificate that Sinch's
+servers use (ISRG Root X1, of Let's Encrypt), so `setIdentity` fails with `identityFailed` and
+`UNAVAILABLE`. Android 7.1.1 and later have it. Raise `minSdk` to 25, or add the certificate:
+
+```sh
+mkdir -p android/app/src/main/res/raw android/app/src/main/res/xml
+curl -fsS https://letsencrypt.org/certs/isrgrootx1.pem -o android/app/src/main/res/raw/isrg_root_x1.pem
+openssl x509 -in android/app/src/main/res/raw/isrg_root_x1.pem -noout -fingerprint -sha256
+# 96:BC:EC:06:26:49:76:F3:74:60:77:9A:CF:28:C5:A7:CF:E8:A3:C0:AA:E1:1A:8F:FC:EE:05:C0:BD:DF:08:C6
+```
+
+Create `android/app/src/main/res/xml/network_security_config.xml`. If the app has such a file (see
+`android:networkSecurityConfig` in its manifest), add only the second `<certificates>` line to it:
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/isrg_root_x1" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
+```
+
+Then add `android:networkSecurityConfig="@xml/network_security_config"` to `<application>`.
 
 ### Android verification
 
@@ -490,7 +520,7 @@ Check: `grep -c 'NotificationService.appex' ios/Runner.xcodeproj/project.pbxproj
 
    package = project.new(Xcodeproj::Project::Object::XCRemoteSwiftPackageReference)
    package.repositoryURL = 'https://github.com/sinchlabs/sinch-push-ios-sdk.git'
-   package.requirement = { 'kind' => 'exactVersion', 'version' => '1.3.1' }
+   package.requirement = { 'kind' => 'exactVersion', 'version' => '1.3.2' }
    project.root_object.package_references << package
    product = project.new(Xcodeproj::Project::Object::XCSwiftPackageProductDependency)
    product.package = package
@@ -514,7 +544,7 @@ Check: `grep -c 'NotificationService.appex' ios/Runner.xcodeproj/project.pbxproj
    ```
    Without Ruby, ask the human to do it in Xcode: File > New > Target > Notification Service
    Extension, named `NotificationService`, iOS 16.0; add the package
-   `https://github.com/sinchlabs/sinch-push-ios-sdk.git` (exact version 1.3.1) and its product
+   `https://github.com/sinchlabs/sinch-push-ios-sdk.git` (exact version 1.3.2) and its product
    `SinchPushSDKNotificationExtension` to that target only; keep **Embed Foundation Extensions** above
    **Thin Binary** in the Runner build phases.
 
@@ -640,7 +670,8 @@ Replace the two callbacks with the app's navigation. A `SinchPushMessage` has `m
 `body` (all `String?`) and `data` (`Map<String, String>`). Route on `data`, because on Android `title`
 and `body` may be null on a tap.
 
-`onTap` can run before `runApp`, so keep the target until the navigator exists. With named routes:
+`onTap` can run before `runApp`, so keep the target until the navigator exists. With named routes (the route
+must be registered in `routes` or `onGenerateRoute`):
 
 ```dart
 import 'package:flutter/widgets.dart';
@@ -724,6 +755,9 @@ Future<void> signOutOfPush(
 `signOutOfPush` can still throw, for example offline. The device may then keep getting that user's
 pushes, so remember the user ID and try again later.
 
+When another user signs in without a `signOut` before, the SDK unsubscribes the previous user itself, as
+soon as it has a network connection. Still call `signOut` on logout: until then the user gets pushes.
+
 On logout, `signOut` throws `identityNotSet` if no `setIdentity` has succeeded since the app process
 started. **After a restart, the user has to be signed in once more before `signOut`**, as above. On iOS
 `signOut` can report success although the network request failed. `signOut` can also succeed after a
@@ -744,7 +778,8 @@ asks for notification permission, that is enough: do not ask a second time.
 ### Verify
 
 ```sh
-grep -rn '<SINCH_' lib   # nothing, unless a value is still missing
+# Prints nothing, unless a value is still missing. Plists store "<" as "&lt;".
+grep -rnE '(<|&lt;)(SINCH_|APP_GROUP)' lib ios --include='*.dart' --include='*.plist' --include='*.entitlements'
 flutter analyze
 flutter build apk --release
 flutter build ios --release --no-codesign
@@ -801,6 +836,9 @@ the push as a Sinch push. Do not guess the request format: take it from the cust
 | Tap, app in the background | one `onMessageOpened` |
 | Tap, app not running | `getInitialMessage` returns it once |
 
+On Android, tap a single notification. When there are several, Android may group them, and a tap on the
+collapsed group only opens the app, without a message.
+
 Android logs: `adb logcat -s SinchPush flutter`.
 
 ## Troubleshooting
@@ -811,6 +849,7 @@ Android logs: `adb logcat -s SinchPush flutter`.
 | `platform: SinchPushPlugin.start was not called in the AppDelegate` | [iOS 4](#ios-4-appdelegate). |
 | `identityFailed` | Network, client/project/config ID, region, or a digest that is not the lowercase hex HMAC-SHA512 of exactly that user ID. |
 | `identityNotSet` on logout | Sign in again first (the app restarted). |
+| `identityFailed` with `UNAVAILABLE`, only on Android 7.0 | [Android 5](#android-5-only-for-android-70-api-24). |
 | `unsubscribeFailed` on logout | An earlier user may still be subscribed. Set the identity again, then remove it. |
 | `MissingPluginException` | Stop the app and rebuild; hot restart does not load native code. |
 | Gradle: `File google-services.json is missing` or `No matching client found` | [Android 1](#android-1-firebase). |
@@ -883,7 +922,8 @@ Not yet verified:
 
 - Register the Firebase (FCM) credentials and the APNs key in the Sinch project.
 - Provide the backend endpoint that returns a user's digest. The signing secret stays there.
-- In Xcode, choose the team under **Signing & Capabilities** and resolve provisioning. Confirm that
+- In Xcode, choose the team under **Signing & Capabilities** and resolve provisioning, for the
+  `NotificationService` target too if you added the extension. Confirm that
   **Push Notifications**, **Background Modes > Remote notifications** and, with the extension, **App
   Groups** are listed.
 - Answer the App Store privacy questions (and Google Play's data safety form) for the app.

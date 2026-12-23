@@ -31,4 +31,4 @@ Every value can also be typed into the app. `SINCH_LANGUAGE` is optional. The di
 hex HMAC-SHA512 of the user ID, computed outside the app. Never put the signing secret into it.
 
 The setup steps for your own app are in the
-[integration guide](https://github.com/sinchlabs/sinch-push-flutter-sdk/blob/v0.1.0-dev.1/INTEGRATION.md).
+[integration guide](https://github.com/sinchlabs/sinch-push-flutter-sdk/blob/v0.1.0-dev.2/INTEGRATION.md).

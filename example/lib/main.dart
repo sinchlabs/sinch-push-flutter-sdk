@@ -11,6 +11,10 @@ const _clientId = String.fromEnvironment('SINCH_CLIENT_ID');
 const _projectId = String.fromEnvironment('SINCH_PROJECT_ID');
 const _configId = String.fromEnvironment('SINCH_CONFIG_ID');
 const _region = String.fromEnvironment('SINCH_REGION', defaultValue: 'eu1');
+// Only for a project outside of the standard regions.
+const _chatHost = String.fromEnvironment('SINCH_CHAT_HOST');
+const _pushHost = String.fromEnvironment('SINCH_PUSH_HOST');
+const _relay = bool.fromEnvironment('SINCH_RELAY');
 const _language = String.fromEnvironment('SINCH_LANGUAGE');
 const _userId = String.fromEnvironment('SINCH_USER_ID');
 const _digest = String.fromEnvironment('SINCH_DIGEST');
@@ -104,9 +108,17 @@ class _HomePageState extends State<HomePage> {
   final _languageTag = TextEditingController(text: _language);
   final _user = TextEditingController(text: _userId);
   final _userDigest = TextEditingController(text: _digest);
-  SinchRegion _selectedRegion = _region == 'us1'
-      ? SinchRegion.us1
-      : SinchRegion.eu1;
+  static const _regions = [
+    SinchRegion.eu1,
+    SinchRegion.us1,
+    if (_chatHost != '' && _pushHost != '')
+      SinchRegion.custom(chatHost: _chatHost, pushHost: _pushHost),
+  ];
+  SinchRegion _selectedRegion = _regions.firstWhere(
+    (region) => region.name == _region,
+    orElse: () => SinchRegion.eu1,
+  );
+  bool _relayEnabled = _relay;
   StreamSubscription<SinchPushMessage>? _received;
   StreamSubscription<SinchPushMessage>? _opened;
 
@@ -144,6 +156,7 @@ class _HomePageState extends State<HomePage> {
           configId: _config.text,
           region: _selectedRegion,
           language: _languageTag.text.isEmpty ? null : _languageTag.text,
+          relayEnabled: _relayEnabled,
         ),
       );
       _received ??= SinchPush.instance.onMessage.listen(
@@ -189,7 +202,7 @@ class _HomePageState extends State<HomePage> {
           _field('Digest (self-signed)', _userDigest),
           Row(
             children: [
-              for (final region in SinchRegion.values)
+              for (final region in _regions)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
@@ -198,6 +211,11 @@ class _HomePageState extends State<HomePage> {
                     onSelected: (_) => setState(() => _selectedRegion = region),
                   ),
                 ),
+              FilterChip(
+                label: const Text('Relay'),
+                selected: _relayEnabled,
+                onSelected: (value) => setState(() => _relayEnabled = value),
+              ),
             ],
           ),
           Wrap(

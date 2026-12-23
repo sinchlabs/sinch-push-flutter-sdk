@@ -1,7 +1,7 @@
 # Add Sinch push notifications to a Flutter app
 
 This guide is for a coding agent working in a customer's Flutter app. It describes `sinch_push`
-**0.1.0-dev.2**, a development preview, on Android and iOS.
+**0.1.0** on Android and iOS.
 
 Work through it in order. Each step says how to check whether it is already done, what to change and
 how to verify it. Run every command from the root of the app. Do not reformat or "clean up" files
@@ -44,7 +44,7 @@ Ask the customer for all of these before you start:
 | --- | --- |
 | Sinch client ID and project ID | |
 | Sinch push config ID(s) | On iOS the config ID decides between **sandbox** and **production** APNs. Ask for both. Ask which one Android uses: if it has its own, pass it to Android builds with `--dart-define=SINCH_CONFIG_ID=...`. |
-| Region | `eu1` or `us1`. Other regions are not supported. |
+| Region | `eu1` or `us1`. If Sinch gave the customer host names of their own, use `SinchRegion.custom`. |
 | How users are identified | **Self-signed**: your user ID plus a digest (lowercase hex HMAC-SHA512 of the user ID) that the customer's backend returns. Ask where the app gets it. **Anonymous**: no user ID. |
 | `google-services.json` | For `android/app/`. Its package name must equal the app's `applicationId`. |
 | `GoogleService-Info.plist` | Only if the app already uses Firebase on iOS. `sinch_push` does not need it: on iOS pushes come straight from APNs. |
@@ -86,7 +86,7 @@ flutter build ios --release --no-codesign
 Check: `grep -n sinch_push pubspec.yaml`. If it is missing:
 
 ```sh
-flutter pub add sinch_push:0.1.0-dev.2
+flutter pub add 'sinch_push:^0.1.0'
 ```
 
 Verify: `flutter pub get` succeeds and `grep -n -A1 'sinch_push' pubspec.yaml` shows the version.
@@ -902,13 +902,13 @@ Builds:
   the app. With `use_frameworks! :linkage => :static` the app does not link (`duplicate symbols`). With
   the default `use_frameworks!` it builds, but Xcode's log may show classes "implemented in both".
 
-Not supported: custom regions, end-to-end encrypted push, in-app messages, CocoaPods for this package,
+Not supported: end-to-end encrypted push, in-app messages, CocoaPods for this package,
 iOS older than 16.0, Android older than 7.0.
 
 Not yet verified:
 
-- Delivery through real FCM and APNs, to any physical device. <!-- unverified -->
-- Android: screen off, Doze, vendor battery restrictions, force-stop, reboot and token rotation on a device. <!-- unverified -->
+- iOS: delivery through APNs. Checked only with pushes injected into the Simulator. <!-- unverified -->
+- Android: any physical device, vendor battery restrictions and token rotation. Delivery through FCM was checked on emulators with Android 7.0 and 16. <!-- unverified -->
 - Android: the look of the notification's small icon. If it shows as a blank square, the app icon is the cause. <!-- unverified -->
 - iOS: that a push wakes a backgrounded or terminated app and runs the background handler. <!-- unverified -->
 - iOS: the tap that launches a release build, force-quit, locked device and Low Power Mode. <!-- unverified -->

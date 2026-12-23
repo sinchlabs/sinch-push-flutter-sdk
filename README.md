@@ -6,7 +6,7 @@ Sinch Push notifications for Flutter on Android and iOS. A thin plugin over the 
 SDKs: identity, notification permission, foreground and background messages, notification taps and
 delivery reports.
 
-Version **0.1.0-dev.2** is a development preview.
+This is version **0.1.0**.
 
 ## Requirements
 
@@ -43,19 +43,19 @@ iOS needs a few lines in `AppDelegate`, and Android needs your `google-services.
 Paste this into your coding agent, in your app:
 
 ```text
-Add Sinch push notifications to this app by following https://github.com/sinchlabs/sinch-push-flutter-sdk/blob/v0.1.0-dev.2/INTEGRATION.md
+Add Sinch push notifications to this app by following https://github.com/sinchlabs/sinch-push-flutter-sdk/blob/v0.1.0/INTEGRATION.md
 ```
 
 ## Links
 
-- [Integration guide](https://github.com/sinchlabs/sinch-push-flutter-sdk/blob/v0.1.0-dev.2/INTEGRATION.md):
+- [Integration guide](https://github.com/sinchlabs/sinch-push-flutter-sdk/blob/v0.1.0/INTEGRATION.md):
   setup, troubleshooting and limitations
-- [Example app](https://github.com/sinchlabs/sinch-push-flutter-sdk/tree/v0.1.0-dev.2/example)
-- [Changelog](https://github.com/sinchlabs/sinch-push-flutter-sdk/blob/v0.1.0-dev.2/CHANGELOG.md)
+- [Example app](https://github.com/sinchlabs/sinch-push-flutter-sdk/tree/v0.1.0/example)
+- [Changelog](https://github.com/sinchlabs/sinch-push-flutter-sdk/blob/v0.1.0/CHANGELOG.md)
 - [Issues](https://github.com/sinchlabs/sinch-push-flutter-sdk/issues)
 
 ## Licence
 
-This package is licensed under [Apache-2.0](https://github.com/sinchlabs/sinch-push-flutter-sdk/blob/v0.1.0-dev.2/LICENSE).
+This package is licensed under [Apache-2.0](https://github.com/sinchlabs/sinch-push-flutter-sdk/blob/v0.1.0/LICENSE).
 It depends on the [Sinch Push SDK for Android](https://github.com/sinchlabs/sinch-push-android-sdk)
 (Apache-2.0) and the [Sinch Push SDK for iOS](https://github.com/sinchlabs/sinch-push-ios-sdk) (MIT).

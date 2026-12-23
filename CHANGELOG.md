@@ -1,3 +1,13 @@
+## 0.1.0
+
+* First release for Android and iOS: identity, notification permission,
+  foreground and background messages, notification taps and delivery reports
+  through the native Sinch Push SDKs (Android 2.2.2, iOS 1.3.2).
+* The code is the same as in 0.1.0-dev.2. See the entries below when you update
+  from a development preview.
+* Known limitation: delivery reports from the iOS Notification Service Extension
+  are not available yet.
+
 ## 0.1.0-dev.2
 
 * Native SDKs: Android 2.2.2 and iOS 1.3.2. **If your iOS app has the
